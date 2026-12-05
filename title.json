@@ -1,0 +1,35 @@
+{
+  "project": "SonicCDRecomp",
+  "version": "0.0.6",
+  "ui": "external/recomp-ui",
+  "machine_providers": [
+    "external/segacdrecomp/cmake/SegaCDTitle.cmake"
+  ],
+  "programs": [
+    {
+      "target": "SonicCD",
+      "prefix": "sonic_cd",
+      "game": "game",
+      "rom": "sonic-cd.sgcd",
+      "machine": "segacd",
+      "cover": "docs/screenshots/palmtree-panic-wide.png",
+      "cover_name": "boxart.tga",
+      "sources": [
+        "game/app_hooks.c",
+        "game/standalone_program.c",
+        "game/sonic_cd_loading.c",
+        "game/sonic_cd_world.c",
+        "game/sonic_cd_view.c",
+        "game/sonic_cd_culls.c",
+        "game/sonic_cd_scene.c",
+        "game/sonic_cd_render.c",
+        "game/sonic_cd_widescreen.c"
+      ],
+      "includes": [
+        "game"
+      ],
+      "definitions": [],
+      "resources": []
+    }
+  ]
+}
