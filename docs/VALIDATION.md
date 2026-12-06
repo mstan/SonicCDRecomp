@@ -1,9 +1,9 @@
 # 0.0.1 validation and limits
 
-The initial release uses the original US game programs on the strict native
-Main/Sub 68000 and Z80 path. A missing generated instruction stops visibly;
-there is no silent interpreter fallback in the game. The separate diagnostic
-floor probe is used during catalog generation only.
+These are historical v0.0.1 validation results. Current builds use the shared
+Main/Sub 68000 and Z80 native dispatch with counted canonical fallback on a
+miss. Stop-on-miss is the named qa-stop build, and LLE is a separate selection.
+The diagnostic floor probe supports catalog generation.
 
 | Coverage | Result |
 |---|---|
