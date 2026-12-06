@@ -23,6 +23,7 @@
 #include <string.h>
 
 extern const SegaCDNativeProgram *segacd_standalone_program(void);
+extern int segacd_standalone_bind_inputs(const uint8_t *,size_t,const char *);
 extern void segacd_standalone_qualify_regions(SegaCDMachine *);
 extern int segacd_standalone_accept_bios(const uint8_t *,size_t);
 extern int segacd_standalone_accept_disc(const uint8_t *);
@@ -232,7 +233,8 @@ int main(int argc,char **argv)
     SegaCDImage*image=segacd_image_open_expected(disc_path,disc_identity?expected_disc:NULL,error,sizeof error);
     if(!image){fprintf(stderr,"Disc: %s\n",error);SDL_Quit();return 2;}
     if(!segacd_standalone_accept_disc(segacd_image_sha256(image))){fprintf(stderr,"This build requires the qualified original Sonic CD US disc image.\n");segacd_image_close(image);SDL_Quit();return 2;}
-    if(!segacd_machine_init(&machine,bios,sizeof bios,segacd_standalone_program())){fprintf(stderr,"Native program initialization failed\n");segacd_image_close(image);SDL_Quit();return 2;}
+    if(!segacd_standalone_bind_inputs(bios,sizeof bios,getenv("SEGACD_INPUT_CACHE"))||
+       !segacd_machine_init(&machine,bios,sizeof bios,segacd_standalone_program())){fprintf(stderr,"Native program initialization failed\n");segacd_image_close(image);SDL_Quit();return 2;}
     SegaCDBackupResult loaded=segacd_backup_load(backup_path,machine.devices.backup);
     if(loaded==SEGACD_BACKUP_ERROR){fprintf(stderr,"Backup RAM cannot be read as exactly %u bytes; existing file retained\n",SEGACD_BACKUP_BYTES);segacd_machine_close(&machine);segacd_image_close(image);SDL_Quit();return 2;}
     uint8_t persisted[SEGACD_BACKUP_BYTES];memcpy(persisted,machine.devices.backup,sizeof persisted);

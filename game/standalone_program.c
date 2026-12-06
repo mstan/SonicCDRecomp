@@ -5,7 +5,13 @@
 #include "segacd_sub.h"
 #include "segacd_bios_extra_modules.h"
 #include "sonic_cd_z80_step.h"
+#include "segacd_native_bindings.h"
 #include <string.h>
+int segacd_standalone_bind_inputs(const uint8_t *bios,size_t size,const char *directory)
+{
+    return segacd_program_bind_inputs(segacd_program_bindings,
+        sizeof segacd_program_bindings/sizeof *segacd_program_bindings,bios,size,directory);
+}
 #ifdef GENESIS_COMPACT_NATIVE_CATALOGS
 #include "native_catalog_registry.h"
 #endif
