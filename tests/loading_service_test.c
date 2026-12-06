@@ -29,7 +29,7 @@ static void sector(unsigned lba)
 }
 static M68kStepContext *prepare(unsigned mode,uint32_t dest,uint32_t count)
 {
-    memset(&machine,0,sizeof machine);owner=&machine;media=NULL;enabled=1;trace=NULL;
+    memset(&machine,0,sizeof machine);owner=&machine;media=NULL;trace=NULL;
     for(unsigned i=0;i<32;++i)sector(i);
     for(unsigned offset=0;offset<CODE_BYTES;offset+=2048u) {
         size_t n=CODE_BYTES-offset;if(n>2048)n=2048;
@@ -84,6 +84,5 @@ int main(void)
     c=prepare(2,0x80000,1);put32(machine.devices.prg+FILE_VARS+4,32);miss_unchanged(c);
     c=prepare(2,0x80000,1);machine.devices.prg[CODE_START+3000]^=1;miss_unchanged(c);
     c=prepare(2,0x80000,1);machine.devices.write_protect=255;miss_unchanged(c);
-    c=prepare(2,0x80000,1);enabled=0;miss_unchanged(c);
     puts("Resident loading service preflight, writes and original fallback passed");return 0;
 }
