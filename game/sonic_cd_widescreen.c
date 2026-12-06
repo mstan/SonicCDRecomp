@@ -1,6 +1,7 @@
 #include "sonic_cd_widescreen.h"
 #include "sonic_cd_render.h"
 #include "sonic_cd_view.h"
+#include "program_inputs.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,7 +35,7 @@ struct SegaCDWidescreen {
     unsigned width, configured_width, expanded_rows;
     uint32_t *pixels;
     uint8_t *sprite_line;
-    int frame_ready, pending, installed, refresh_waiting;
+    int frame_ready, pending, installed, refresh_waiting, time_warp, native_world;
     SegaCDWidescreenState state;
 };
 
@@ -110,6 +111,15 @@ static int detach(SegaCDWidescreen *w)
     return 1;
 }
 
+static int time_warp_program(void)
+{
+    /* Original WARP__.MMD entry prefix, loaded at $FF2000. These first
+     * instructions are immutable; the cutscene's own mutable data is later.
+     * Do not identify a screen from stale level RAM or VDP settings alone. */
+    return segacd_program_image_matches(g_ram + 0x2000, 32,
+        "085100e9f6065321621b97ee7d4773bfcb5ae8ce8f16344f7e130f4bdc576cc6");
+}
+
 static void raster(void *user, const SegaCDMachine *machine, unsigned line)
 {
     SegaCDWidescreen *w=(SegaCDWidescreen *)user;
@@ -118,28 +128,39 @@ static void raster(void *user, const SegaCDMachine *machine, unsigned line)
         w->expanded_rows=0;w->frame_ready=0;w->active_scene=-1;
         memcpy(w->ram,g_ram,sizeof w->ram);
         memcpy(w->word,machine->devices.word,sizeof w->word);
-        if (!w->installed || w->refresh_waiting ||
-            segacd_view_spawn_refresh_pending(&w->view) ||
-            !segacd_world_map_init(&w->world,w->word,
-                     sizeof w->word,w->ram,sizeof w->ram)) return;
-        unsigned base=(machine->vdp.reg[5]&0x7eu)<<9;
-        uint8_t sat[640];
-        for (unsigned i=0;i<sizeof sat;++i) sat[i]=machine->vdp.vram[(base+i)&0xffffu];
-        uint64_t newest=0;
-        for (unsigned i=0;i<SCENE_BUFFERS;++i) {
-            SceneBuffer *b=&w->scenes[i];
-            if (b->published && b->serial>newest && b->serial>=w->minimum_scene_serial &&
-                b->capture_frame<=machine->frames &&
-                /* The published SAT remains the display's source during a
-                 * guest pause, even when no new DrawObjects call occurs.
-                 * prepare() invalidates scenes on program/width changes;
-                 * the complete live SAT must still match this publication. */
-                sat_matches(&b->scene,sat,b->scene.native_count,0)) {
-                newest=b->serial;w->active_scene=(int)i;
+        w->time_warp=time_warp_program();
+        w->native_world=!w->time_warp && w->installed &&
+            segacd_world_map_init(&w->world,w->word,
+                                  sizeof w->word,w->ram,sizeof w->ram) &&
+            w->world.background_source_valid;
+        if (w->native_world && !w->refresh_waiting &&
+            !segacd_view_spawn_refresh_pending(&w->view)) {
+            unsigned base=(machine->vdp.reg[5]&0x7eu)<<9;
+            uint8_t sat[640];
+            for (unsigned i=0;i<sizeof sat;++i) sat[i]=machine->vdp.vram[(base+i)&0xffffu];
+            uint64_t newest=0;
+            for (unsigned i=0;i<SCENE_BUFFERS;++i) {
+                SceneBuffer *b=&w->scenes[i];
+                if (b->published && b->serial>newest && b->serial>=w->minimum_scene_serial &&
+                    b->capture_frame<=machine->frames &&
+                    /* The published SAT remains the display's source during a
+                     * guest pause, even when no new DrawObjects call occurs.
+                     * prepare() invalidates scenes on program/width changes;
+                     * the complete live SAT must still match this publication. */
+                    sat_matches(&b->scene,sat,b->scene.native_count,0)) {
+                    newest=b->serial;w->active_scene=(int)i;
+                }
             }
         }
     }
-    if (w->active_scene>=0 && line<224) {
+    if ((w->time_warp || (w->native_world && w->active_scene<0)) && line<224) {
+        unsigned margin=w->time_warp ? (w->width-320u)/2u :
+            segacd_view_left_margin(w->width,
+                ((unsigned)w->ram[0x1926]<<8)|w->ram[0x1927]);
+        if (segacd_render_native_scanline(w->time_warp ? NULL : &w->world,
+                &w->machine->vdp,line,w->width,margin,
+                w->pixels+(size_t)line*w->width)) ++w->expanded_rows;
+    } else if (w->active_scene>=0 && line<224) {
         SegaCDRender render={&w->world,&w->scenes[w->active_scene].scene,
                               w->width,w->sprite_line,w->width};
         if (segacd_render_scanline(&render,&machine->vdp,line,
@@ -205,6 +226,13 @@ int segacd_widescreen_prepare(SegaCDWidescreen *w, unsigned width)
     /* Mechanical adoption of the common image-owner contract. Failure to
      * allocate the optional cache retains the exact eager original image. */
     (void)segacd_machine_defer_video(w->machine,1);
+    if (time_warp_program()) {
+        if (!detach(w)) return 0;
+        w->time_warp=1;
+        w->state=SEGACD_WIDESCREEN_WARMING;
+        return 1;
+    }
+    w->time_warp=0;
     if (w->installed && w->configured_width==width &&
         memcmp(w->configured_code,w->machine->devices.word,sizeof w->configured_code)==0)
         return 1;
@@ -265,9 +293,16 @@ const uint32_t *segacd_widescreen_frame(SegaCDWidescreen *w, unsigned *width,
     if(w->frame_ready && w->completed_frame==m->frames && *height==224)return w->pixels;
     const uint32_t *original=segacd_machine_pixels(m);
     if(!original)return NULL;
+    /* A full-screen white fade has no aspect ratio. Keep its colour across
+     * the canvas while the loader replaces either scene, instead of adding
+     * black side bars around the original white flash. */
+    uint32_t fill=original[0];
+    for(unsigned y=0;y<*height && y<GVDP_MAX_HEIGHT && fill!=0xff000000u;++y)
+        for(unsigned x=0;x<m->width;++x)
+            if(original[(size_t)y*GVDP_MAX_WIDTH+x]!=fill) {fill=0xff000000u;break;}
     for(unsigned y=0;y<*height && y<GVDP_MAX_HEIGHT;++y) {
         uint32_t *row=w->pixels+(size_t)y*w->width;
-        for(unsigned x=0;x<w->width;++x)row[x]=0xff000000u;
+        for(unsigned x=0;x<w->width;++x)row[x]=fill;
         unsigned n=m->width<w->width?m->width:w->width;
         memcpy(row+(w->width-n)/2,original+(size_t)y*GVDP_MAX_WIDTH,n*sizeof(uint32_t));
     }

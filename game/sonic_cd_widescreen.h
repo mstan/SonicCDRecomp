@@ -21,8 +21,9 @@ int segacd_widescreen_destroy(SegaCDWidescreen *);
  * here; actual source-guarded guest routines retain object simulation. */
 int segacd_widescreen_prepare(SegaCDWidescreen *, unsigned width);
 SegaCDWidescreenState segacd_widescreen_state(const SegaCDWidescreen *);
-/* Original-only scenes remain centered on the selected canvas. Returns an
- * immutable frame until prepare/next guest frame/destroy. */
+/* Time travel and supported level initialization retain the expanded canvas;
+ * other original-only scenes remain centered. Returns an immutable frame
+ * until prepare/next guest frame/destroy. */
 const uint32_t *segacd_widescreen_frame(SegaCDWidescreen *, unsigned *width,
                                        unsigned *height, unsigned *pitch);
 void segacd_widescreen_stats(const SegaCDWidescreen *, uint64_t *expanded_frames,

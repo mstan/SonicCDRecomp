@@ -25,4 +25,12 @@ typedef struct {
 int segacd_render_scanline(const SegaCDRender *render, const GVDP *vdp,
                            unsigned line, uint32_t *argb, size_t pixels);
 
+/* Keep the native SAT during level initialization, using the engine's raster
+ * slice renderer for the surrounding scenery. A NULL world selects the time
+ * warp's repeating 40-column background rather than a level layout. The slice
+ * API preserves guest sprite/status flags; this does not advance the game. */
+int segacd_render_native_scanline(const SegaCDWorldMap *world, GVDP *vdp,
+                                  unsigned line, unsigned width,
+                                  unsigned left_margin, uint32_t *argb);
+
 #endif
