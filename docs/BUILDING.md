@@ -1,74 +1,28 @@
-# Build from owned inputs
+# Build from original inputs
 
-SonicCDRecomp pins the public [segacdrecomp engine](https://github.com/mstan/segacdrecomp)
-and a Z80 generation frontend. BIOS images, discs and generated catalogs stay
-in your local build directory.
+Clone this repository recursively. The title contains its manifest, original-input
+recipe, identities, artwork and game hook bodies. The pinned engines own the
+launcher, generators, build pipeline and packager.
 
-```sh
-git clone https://github.com/mstan/SonicCDRecomp.git
-cd SonicCDRecomp
-git submodule update --init external/segacdrecomp external/z80-frontend
-git -C external/segacdrecomp submodule update --init external/segagenesisrecomp
-git -C external/segacdrecomp/external/segagenesisrecomp submodule update --init \
-  external/m68k-recomp-core external/z80-recomp-core
-```
-
-Requirements: Python3.10+, CMake3.21+, Git and a C11/C++17 compiler. Windows
-uses MSVC and the pinned SDL2 SDK. Linux needs GCC/Clang, SDL2 development files
-and pkg-config (`build-essential cmake ninja-build libsdl2-dev pkg-config` on
-Ubuntu). Use [the qualified owned inputs](INPUTS.md).
-
-## Generate and compile
-
-On Windows, use a VS developer shell:
+Requirements: Python 3.10+, CMake 3.24+, Ninja and a C/C++ compiler. Windows
+uses MinGW GCC; Linux also needs the SDL2 development package and pkg-config.
+The original BIOS/disc files are read-only inputs. Generation stays in the build
+tree; generated C, captures and original program files are never committed.
 
 ```powershell
-python tools/build.py --bios 'D:\Owned\segacd-us-1.10.bin' `
-  --disc 'D:\Owned\Sonic CD.cue' --work-dir 'G:\Builds\SonicCD' --jobs 4
+python external/segacdrecomp/external/segagenesisrecomp/tools/build_title.py `
+  --title . --rom 'D:\Owned\Sonic CD.cue' --input 'BIOS=D:\Owned\bios.bin' `
+  --build-dir 'G:\Builds\SonicCD\game' --cache-dir 'G:\Builds\engine-cache' `
+  --profile quick --jobs 4
 ```
 
-On Linux:
+Use the same command on Linux with native paths. An SGCD image can be used
+instead of CUE/BIN. The shared builder invokes the Sega CD input provider,
+generates and qualifies the guarded CPU catalogs, then builds the common app.
+It reuses the retained build tree and compiler cache. HLE is the default;
+`--execution lle` and `--execution qa-stop` are deliberate named build choices.
+Every normal HLE build has counted main 68000, sub 68000 and Z80 fallback.
 
-```sh
-python3 tools/build.py --bios '/path/to/segacd-us-1.10.bin' \
-  --disc '/path/to/Sonic CD.cue' --work-dir "$PWD/build-native" \
-  --generator Ninja --jobs 4
-```
-
-The script builds the diagnostic generators, formats an empty backup RAM
-through the original BIOS, obtains deterministic owned-program captures,
-generates native Main/Sub68000 and Z80 catalogs, verifies source hashes and
-compiles the strict native game. The floor probe is discovery-only; it isn't
-an execution fallback in the shipped game. Output is under `WORK/game/runtime`
-(or its `Release` directory on MSVC). `WORK/build-result.json` records the result.
-
-Use `--resume` to verify and reuse completed generation steps. Use `--catalogs
-PATH` to reuse a previously generated catalog bundle on the same filesystem;
-all files are still checked against its manifest before building. Catalog
-paths are platform-specific. Keep large scratch/output directories off C: when
-using the upstream Windows tools. `--cmake`, `--sdl2-dir` and `--generator`
-override toolchain locations without editing source.
-
-See [native catalog generation](SONIC_CD_NATIVE_BUILD.md) for details. The compressed recipe contains addresses,
-source identities and capture procedures, rather than copied instruction images.
-
-## Tests
-
-```sh
-python3 -m unittest discover -s tests -v
-cmake -S . -B build-tests
-cmake --build build-tests --config Release --parallel 4
-ctest --test-dir build-tests -C Release --output-on-failure --timeout 0
-```
-
-Owned-input gameplay validation is separate from synthetic tests; see
-[VALIDATION.md](VALIDATION.md). Automated runs use muted speaker output.
-
-## Package
-
-Use `tools/package_release.py --help` for allowlisted Windows staging and
-Linux AppDir/AppImage creation. Provide a compiled game and component license
-directory; owned BIOS/disc paths are never written into a public package.
-An optional empty formatted BRAM seed must match the qualified blank identity.
-Packages and checksums go under an explicit output directory, never a source
-build directory. See [the release process](../RELEASING.md).
+For distribution, select `--profile release` explicitly. See
+[the release procedure](../RELEASING.md). A quick build is for iteration and
+review, and the shared packager rejects it as a release.

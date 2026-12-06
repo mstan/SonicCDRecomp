@@ -1,53 +1,28 @@
-# Release process
+# Release procedure
 
-Release only the qualified native game. Original BIOS/disc files, extracted
-programs, generated source catalogs, memory dumps, diagnostics and personal
-saves are private build/test inputs and must not enter a release archive.
-The optional empty BIOS-formatted seed has a fixed identity checked by the
-package tool; an arbitrary8192-byte save is rejected.
+Build from the intended title and engine default-branch pins using the
+[shared builder](docs/BUILDING.md), with `--profile release` explicitly selected.
+Retain the source/build identity and preserve accepted gameplay results.
+Original BIOS/disc images, extracted programs, captures, generated source and
+personal saves do not belong in a release. The declared empty backup seed is
+derived by the input recipe and checked by its fixed identity.
 
-1. Check out the intended source/core pins and build using owned inputs.
-2. Run launcher/package contracts and the upstream synthetic suite. Validate
-   platform startup, actual gameplay, native miss counters, audio and display.
-   Reuse existing gameplay evidence for unchanged code; don't rerun full routes.
-3. Review public README/screenshots, supported inputs, known limits and changelog.
-4. Commit the source. Stage into a new directory with `tools/package_release.py`.
-   This records source revisions and rejects owned paths, unrecorded files and
-   nonblank saves. Never zip a build folder or an owner's playtest profile.
-5. Validate the Windows staged package with `SonicCD.cmd -ValidateOnly` and the
-   pinned engine's `package_windows.py validate`. Validate the Linux AppImage
-   through its actual AppRun, including input selection/cache/save boundaries.
-6. Produce `SHA256SUMS.txt`, inspect archive contents and publish tag `vVERSION`
-   with both platform assets and release notes. Download the public assets and
-   compare their hashes before calling the release delivered.
-
-Windows staging example:
+Package through the pinned Genesis engine:
 
 ```powershell
-python tools/package_release.py windows --exe G:/Builds/SonicCD/SonicCD.exe `
-  --sdl2-dll G:/Builds/SonicCD/SDL2.dll --licenses-dir G:/Builds/SonicCD/licenses `
-  --destination G:/Releases/SonicCD-stage `
-  --archive G:/Releases/SonicCD-0.0.1-windows-x64.zip
+python external/segacdrecomp/external/segagenesisrecomp/tools/package_title.py `
+  --title title.json --build-dir 'G:\Builds\SonicCD\game' --platform windows `
+  --output 'G:\Releases\SonicCD-0.0.6-windows-x64.zip'
 ```
 
-For an MSVC dynamic-CRT build, also pass `--crt-dir` with the approved x64
-redistributable DLL directory and `--crt-license` with its license text/RTF.
-Windows assembly uses PowerShell and the engine's pinned Genesis release helper
-to check every staged binary and copy the full transitive dependency closure.
-The title's payload allowlist and redistributable license checks still apply.
+The shared packager checks source lineage, build quality, runtime closure,
+embedded-data policy and required notices. Its declared converter freezer
+produces the self-contained disc helper and its runtime licenses. Keep MinGW,
+winpthreads, statically linked libraries and bundled font notices with the
+package; staged DLL names alone are not a complete dependency inventory.
 
-Linux staging and bundling:
-
-```sh
-python3 tools/package_release.py linux-appdir --exe build-native/game/runtime/SonicCD \
-  --licenses-dir build-native/game/runtime/licenses --destination build-release/SonicCD.AppDir
-bash tools/build-appimage.sh build-release/SonicCD.AppDir build-release/tools \
-  build-release/SonicCD-0.0.1-linux-x86_64.AppImage
-```
-
-Both staging commands accept `--blank-seed PATH`. Component license texts must
-be supplied from the compiled runtime. The Linux bundler checks its tools,
-bundles runtime libraries and their copyright/license notices, and keeps the
-host Python/dialog environment separate from the game's library search path.
-The bundler reuses the pinned Genesis acquisition helper for verified tools;
-Sonic CD retains its separately pinned type2 runtime and runtime license.
+Confirm the packaged program starts through its actual shared Play button and
+retain the per-CPU exit report. Validate archive contents and hashes. Create the
+draft with tag `v0.0.6` and its exact title commit; check tag, target, asset size
+and SHA-256 through the release API before publication. Keep one current asset
+per platform. A Windows-only candidate does not establish other-platform builds.

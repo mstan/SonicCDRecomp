@@ -1,6 +1,23 @@
 {
   "project": "SonicCDRecomp",
   "version": "0.0.6",
+  "input_preparer": "external/segacdrecomp/tools/segacd/title_inputs.py",
+  "native_recipe": "tools/segacd/sonic_cd_us_recipe.json.gz",
+  "z80_frontend": "external/z80-frontend",
+  "blank_backup": {
+    "profile": "vector-watch-ff-format-1",
+    "relative_file": "backup-ram.bin",
+    "sha256": "4390aad972163d9bbc8a8cd7d32e86b216e5a17a0d795c7d230942155e6a895b"
+  },
+  "distribution": {
+    "python_tools": [
+      {
+        "name": "DiscImageConverter",
+        "entrypoint": "@engine@/tools/segacd/disc_image.py",
+        "programs": ["SonicCD"]
+      }
+    ]
+  },
   "ui": "external/recomp-ui",
   "machine_providers": [
     "external/segacdrecomp/cmake/SegaCDTitle.cmake"
@@ -12,11 +29,10 @@
       "game": "game",
       "rom": "sonic-cd.sgcd",
       "machine": "segacd",
-      "cover": "docs/screenshots/palmtree-panic-wide.png",
-      "cover_name": "boxart.tga",
+      "cover": "release/sonic-cd.png",
+      "cover_name": "boxart.png",
       "sources": [
         "game/app_hooks.c",
-        "game/standalone_program.c",
         "game/sonic_cd_loading.c",
         "game/sonic_cd_world.c",
         "game/sonic_cd_view.c",
@@ -29,7 +45,16 @@
         "game"
       ],
       "definitions": [],
-      "resources": []
+      "resources": [
+        {
+          "source": "external/segacdrecomp/external/segagenesisrecomp/tools/segacd/disc_image.py",
+          "destination": "tools/segacd/disc_image.py"
+        },
+        {
+          "source": "@build@/segacd-empty-backup.brm",
+          "destination": "seed/sonic-cd.brm"
+        }
+      ]
     }
   ]
 }
