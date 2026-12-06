@@ -58,7 +58,7 @@ and command-line input paths.
 
 ## What's included
 
-- Original Main/Sub 68000 and Z80 programs execute as generated native code.
+- Original Main/Sub 68000 and Z80 programs use guarded native code with counted fallback.
 - Original stages, time travel, bosses, special stages, ending and credits.
 - Original FM/PSG, PCM and CD audio, and persistent Sega CD backup RAM.
 - Adaptive stage widescreen, original-aspect and fixed 16:9 options.
