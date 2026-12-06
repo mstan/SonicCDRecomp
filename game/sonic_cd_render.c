@@ -1,4 +1,5 @@
 #include "sonic_cd_render.h"
+#include "sonic_cd_view.h"
 #include "genesis_dac.h"
 #include "genesis_tile_row.h"
 
@@ -50,7 +51,8 @@ static uint8_t packed_row_pixel(GenesisTileRow *row)
     return (uint8_t)(row->palette|nib|(nib?0x40u:0u)|((row->attr>>8)&0x80u));
 }
 
-static void sprites(const SegaCDRender *r, const GVDP *v, unsigned line)
+static void sprites(const SegaCDRender *r, const GVDP *v, unsigned line,
+                    int left_margin)
 {
     memset(r->sprite_line, 0, r->width);
     int margin = ((int)r->width - 320) / 2;
@@ -60,7 +62,8 @@ static void sprites(const SegaCDRender *r, const GVDP *v, unsigned line)
         int h = ((p->size & 3) + 1) * 8;
         int sy = (int)line - p->y;
         if (sy < 0 || sy >= h) continue;
-        int left = p->x + (p->hud_slot && p->screen_relative ? 0 : margin);
+        int left = p->x + (p->world_relative ? left_margin :
+                          p->hud_slot ? 0 : margin);
         int first = left < 0 ? -left : 0;
         int end = (int)r->width - left;
         if (end > w) end = w;
@@ -113,7 +116,7 @@ int segacd_render_scanline(const SegaCDRender *r, const GVDP *v,
     int world_y_a = lift(vya & (hpx - 1), camera_y + (int)line, hpx);
     int world_y_b = lift(vyb & (hpx - 1), band.camera_y + (int)line, hpx);
     unsigned backdrop = v->reg[7] & 63u;
-    int margin = ((int)r->width - 320) / 2;
+    int left_margin = (int)segacd_view_left_margin(r->width,(unsigned)camera_x);
     int shadow_mode = (v->reg[12] & 8) != 0;
     int valid=1;
     GenesisTileRow foreground={0},background={0};
@@ -121,9 +124,9 @@ int segacd_render_scanline(const SegaCDRender *r, const GVDP *v,
     for(int level=0;level<(shadow_mode?3:1);++level)
         for(unsigned color=0;color<64;++color)
             palette[level][color]=genesis_dac_cram_to_argb(v->cram[color],level);
-    sprites(r, v, line);
+    sprites(r, v, line,left_margin);
     for (unsigned out = 0; out < r->width; ++out) {
-        int x = (int)out - margin;
+        int x = (int)out - left_margin;
         if(!foreground.remaining) {
             int xa=lift((x-hsa)&(wpx-1),camera_x+x,wpx);
             world_row(&foreground,r->world,v,SEGACD_WORLD_FOREGROUND,xa,world_y_a,&valid);

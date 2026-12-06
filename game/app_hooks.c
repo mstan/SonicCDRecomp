@@ -22,7 +22,7 @@ static const uint32_t *view_frame(void *v,unsigned *w,unsigned *h,unsigned *p){r
 static void view_stats(void *v,uint64_t *a,uint64_t *b,uint64_t *c){segacd_widescreen_stats(v,a,b,c);}
 static int view_destroy(void *v){return segacd_widescreen_destroy(v);}
 const SegaCDAppTitle segacd_app_title={
-    "Sonic CD","v0.0.6","sonic-cd.brm","sonic-cd-settings.ini","boxart.png",
+    "Sonic CD","v0.0.6","sonic-cd.brm","sonic-cd-settings.ini","boxart.jpg",
     SEGACD_SONIC_CD_MAX_VIEW_WIDTH,1,
     segacd_app_program,segacd_app_bind_original,accept_bios,accept_disc,
     segacd_standalone_services_install,segacd_app_qualify_regions,

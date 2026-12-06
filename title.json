@@ -29,8 +29,8 @@
       "game": "game",
       "rom": "sonic-cd.sgcd",
       "machine": "segacd",
-      "cover": "release/sonic-cd.png",
-      "cover_name": "boxart.png",
+      "cover": "release/sonic-cd-cover.jpg",
+      "cover_name": "boxart.jpg",
       "sources": [
         "game/app_hooks.c",
         "game/sonic_cd_loading.c",
@@ -46,6 +46,10 @@
       ],
       "definitions": [],
       "resources": [
+        {
+          "source": "release/ARTWORK.txt",
+          "destination": "licenses/sonic-cd-artwork.txt"
+        },
         {
           "source": "external/segacdrecomp/external/segagenesisrecomp/tools/segacd/disc_image.py",
           "destination": "tools/segacd/disc_image.py"

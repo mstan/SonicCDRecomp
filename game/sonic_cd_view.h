@@ -18,6 +18,14 @@ extern "C" {
 
 enum { SEGACD_VIEW_MAX_ENTRIES = 41 };
 
+/* Keep the expanded view inside the stage's left edge. The remaining extra
+ * width opens to the right until the camera can support a centered view. */
+static inline unsigned segacd_view_left_margin(unsigned width,unsigned camera_x)
+{
+    unsigned margin=width>320u?(width-320u)/2u:0u;
+    return camera_x<margin?camera_x:margin;
+}
+
 typedef struct {
     const uint8_t *word_ram;
     size_t word_ram_size;
