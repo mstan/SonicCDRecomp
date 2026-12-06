@@ -286,13 +286,14 @@ static void view_operation(M68kStepContext *ctx,ViewOperation operation)
     }
     switch(operation) {
     case OP_DRAW_CAMERA_SUB:
-        /* Original SUB.W cameraX.w,D3; subtract the left-shifted camera to
-         * translate source coordinates by the true symmetric pixel margin. */
+        /* Use the same stage-edge anchor as presentation so object visibility
+         * includes the extra right-hand scenery at the start of a stage. */
         /* Absolute short $F700 sign-extends in A7-space, then the 24-bit
          * machine bus masks it to $FFF700. */
         source=m68k_step_read16(ctx,0x00FFF700u);
         if(ctx->state.fault)return;
-        if (qualified) source=(uint16_t)(source-view->pixel_margin);
+        if (qualified) source=(uint16_t)(source-
+            segacd_view_left_margin(view->effective_width,source));
         subtract_dreg(ctx,3,source,1);
         break;
     case OP_DRAW_RIGHT_CMP:

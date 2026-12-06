@@ -24,40 +24,27 @@ supported normal stages.
 
 ## Getting started
 
-You supply **your own Sonic CD US disc image and US Sega CD BIOS**. Neither is
-included. This release supports one qualified disc/BIOS revision; see
-[supported inputs](docs/INPUTS.md) for identifiers and disc conversion details.
+You supply your original **Sonic CD US disc image and Sega CD BIOS**.
+Neither is included. See [supported inputs](docs/INPUTS.md) for the qualified
+revision identities.
 
-**Windows 10/11 x64**
-
-1. Download and extract `SonicCD-0.0.5-windows-x64.zip` into a writable folder.
-2. Run `SonicCD.cmd` and choose your BIOS and disc image when prompted.
+1. Extract `SonicCD-0.0.6-windows-x64.zip` into a writable folder.
+2. Run `SonicCD.exe`, select your BIOS and disc, then press **Play**.
 3. Press **Enter** at the original title/menu screens to start.
 
-A prepared `.sgcd` image needs no Python installation. A raw `.cue`/`.bin` set
-requires Python 3 for the included converter; tracks remain beside their CUE.
+The shared launcher accepts an SGCD image or the original CUE/BIN disc set.
+It prepares the disc automatically; keep the tracks beside their CUE.
+Release packages include the converter, so players need no Python installation.
+Selected inputs are remembered in the shared per-user Sega CD library.
 
-**Linux x86_64**
-
-1. Download `SonicCD-0.0.3-linux-x86_64.AppImage`.
-2. Make it executable and run it:
-
-   ```sh
-   chmod +x SonicCD-0.0.3-linux-x86_64.AppImage
-   ./SonicCD-0.0.3-linux-x86_64.AppImage
-   ```
-
-3. Choose your BIOS and disc. Python 3 and either Zenity or KDialog provide
-   first-run input selection; paths can also be supplied from the terminal.
-
-The initial Linux build targets **x86_64 with glibc 2.39 or newer** (Ubuntu
-24.04 baseline). See [Linux setup](docs/USAGE.md#linux) for dependencies, FUSE
-alternatives and command-line input selection.
-
-The game opens in a normal window with audio and **adaptive / Fit to screen**
-enabled. Press **F1** or **Esc** for recomp-ui. Settings and game saves persist
-under `userdata` beside the extracted Windows package or Linux AppImage.
-Updates preserve an existing save; keep that directory when moving the game.
+The game starts in a normal window with audio and **Widescreen / Fit to screen**
+enabled. Its launcher Mods page offers original aspect, Fit to screen, 16:9,
+21:9 and 32:9, plus an independent input-recording choice. Press **F1** or
+**Esc** for in-game settings. Existing saved display/input choices are kept.
+Native backup saves and settings stay under `userdata` beside the executable;
+existing files beside an older executable are also retained. Keep your saves
+when updating. [Usage and source builds](docs/USAGE.md) describe other platforms
+and command-line input paths.
 
 ## Controls
 
@@ -71,7 +58,7 @@ Updates preserve an existing save; keep that directory when moving the game.
 
 ## What's included
 
-- Original Main/Sub 68000 and Z80 programs execute as generated native code.
+- Original Main/Sub 68000 and Z80 programs use guarded native code with counted fallback.
 - Original stages, time travel, bosses, special stages, ending and credits.
 - Original FM/PSG, PCM and CD audio, and persistent Sega CD backup RAM.
 - Adaptive stage widescreen, original-aspect and fixed 16:9 options.

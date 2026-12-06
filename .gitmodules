@@ -4,3 +4,7 @@
 [submodule "external/segacdrecomp"]
 	path = external/segacdrecomp
 	url = https://github.com/mstan/segacdrecomp.git
+
+[submodule "external/recomp-ui"]
+	path = external/recomp-ui
+	url = https://github.com/mstan/recomp-ui.git

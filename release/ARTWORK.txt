@@ -1,0 +1,12 @@
+Sonic CD launcher cover
+
+The North American Sega CD retail cover artwork is copyright SEGA.
+It identifies the game in the launcher and is not covered by the source-code
+license. All Sonic characters, logos and trademarks belong to SEGA.
+
+Source scan: https://gamefaqs.gamespot.com/segacd/587997-sonic-cd/boxes/49881
+Image obtained from the public product listing:
+https://www.powerupgaming.ca/products/sega-cd-sonic-cd
+https://www.powerupgaming.ca/cdn/shop/files/50165_front.jpg?v=1737194092
+
+The downloaded JPEG is unchanged. No game-image or BIOS data is included.

@@ -68,9 +68,19 @@ fields, unchanged device clocks/state, whole-request preflight and fallback.
 Engine image-reader tests exercise known hashes, malformed/corrupt images and
 residency bounds. Windows also builds a forced-portable SHA test.
 
-For matched developer QA, `SONIC_CD_LOADING_ORIGINAL=1` keeps the original file
-routine; the default enables residency. `SONIC_CD_LOADING_TRACE=<path>` records
-bounded begin/success observations and complete-transfer FNV-1a hashes. These
-diagnostics are process-local and have no game UI controls. Compare matching
-request LBA/count/destination and endpoint fields/bytes; compare transitions at
-the same logical point, because load completion now occurs earlier in time.
+The former `SONIC_CD_LOADING_ORIGINAL` runtime opt-out is retired. Use the
+shared builder's named LLE build for an explicitly requested original reference.
+The HLE service is enabled by default; exit statistics report installation,
+requests, completions and declines. Developer traces are excluded from release
+builds.
+
+In a quick developer build, `SONIC_CD_LOADING_TRACE=<path>` records bounded
+begin/success observations and complete-transfer FNV-1a hashes. It is absent
+from release builds. The exit report separately counts every intercepted
+request, including requests that continue through the original routine.
+
+The measurements above describe the earlier loading-service candidate. The
+shared-application migration makes no additional performance claim. Dispatch
+share is a count of native versus interpreted dispatches, not time saved or
+whole-layer HLE coverage. Current player acceptance concerns the visible game,
+sound, controls and native saves.
