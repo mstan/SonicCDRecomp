@@ -20,7 +20,7 @@ extern void segacd_boot_sub_at_007C24(M68kStepContext *);
  * These are immutable host assets/dispatch tables, outside serialized state. */
 static SegaCDMachine *owner;
 static const SegaCDImage *media;
-static int enabled;
+static SegaCDAppServiceStats stats;
 static FILE *trace;
 static unsigned serial;
 static uint32_t traced_dest, traced_count;
@@ -96,7 +96,7 @@ static int resident_read(M68kStepContext *ctx)
     unsigned mode=get16(v+0x1c);
     uint32_t lba=get32(v+4),count=get32(v+8),address=get32(v+0x10);
     uint32_t sp=ctx->state.regs.A[7];
-    if(!enabled || ctx!=&owner->coordinator.cpu[SEGACD_SUB] ||
+    if(ctx!=&owner->coordinator.cpu[SEGACD_SUB] ||
        ctx->state.regs.A[5]!=FILE_VARS || (mode!=1 && mode!=2) || v[0x28]!=3 ||
        !count || count>256u || lba>449849u-count ||
        sp>SEGACD_PRG_BYTES-4u || (sp&1u) ||
@@ -132,7 +132,9 @@ static int resident_read(M68kStepContext *ctx)
 static void read_sectors(M68kStepContext *ctx)
 {
     trace_begin(&owner->devices);
-    if(!resident_read(ctx))segacd_boot_sub_at_007AFA(ctx);
+    ++stats.requested;
+    if(resident_read(ctx))++stats.completed;
+    else {++stats.declined;segacd_boot_sub_at_007AFA(ctx);}
 }
 static void read_success(M68kStepContext *ctx)
 {
@@ -143,10 +145,11 @@ static void read_success(M68kStepContext *ctx)
 void segacd_standalone_services_install(SegaCDMachine *machine,const SegaCDImage *image)
 {
     owner=machine;media=image;serial=0;
-    const char *disable=getenv("SONIC_CD_LOADING_ORIGINAL");
+    stats=(SegaCDAppServiceStats){"resident file loading",0,0,0,0};
+#if SEGACD_ENABLE_QA
     const char *log=getenv("SONIC_CD_LOADING_TRACE");
-    enabled=!(disable && !strcmp(disable,"1"));
     if(log && *log)trace=fopen(log,"w");
+#endif
     SegaCDCoordinator *c=&machine->coordinator;
     if(c->module_count[SEGACD_SUB]>=MAX_MODULES || !segacd_image_resident_sector(image,7))return;
     const uint32_t pcs[2]={READ_SECTORS,READ_SUCCESS};
@@ -166,4 +169,11 @@ void segacd_standalone_services_install(SegaCDMachine *machine,const SegaCDImage
     memcpy(modules+1,c->modules[SEGACD_SUB],count*sizeof(*modules));
     if(!segacd_coordinator_modules(c,SEGACD_SUB,modules,count+1u))
         fprintf(stderr,"Resident file service unavailable; original program retained.\n");
+    else stats.installed=1;
+}
+
+int segacd_standalone_services_stats(SegaCDAppServiceStats *out)
+{
+    if(!out)return 0;
+    *out=stats;return 1;
 }

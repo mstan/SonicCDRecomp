@@ -1,4 +1,5 @@
 {
+  "format": 1,
   "project": "SonicCDRecomp",
   "version": "0.0.6",
   "input_preparer": "external/segacdrecomp/tools/segacd/title_inputs.py",
