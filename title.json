@@ -4,6 +4,7 @@
   "version": "0.0.6",
   "input_preparer": "external/segacdrecomp/tools/segacd/title_inputs.py",
   "native_recipe": "tools/segacd/sonic_cd_us_recipe.json.gz",
+  "native_seeds": "tools/segacd/sonic_cd_native_seeds.json",
   "z80_frontend": "external/z80-frontend",
   "blank_backup": {
     "profile": "vector-watch-ff-format-1",

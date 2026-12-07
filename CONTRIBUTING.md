@@ -5,7 +5,7 @@ belong in the pinned segagenesisrecomp feature branch; game packaging, launchers
 and public documentation live here. Keep dependency revisions explicit.
 
 For issues, include version/platform, stage and time period, reproduction steps
-and relevant logs. Keep original BIOS/disc images, generated game-code catalogs,
+and relevant logs. Keep original BIOS/disc images, generated game code,
 personal saves and memory dumps out of commits and issue attachments.
 
 Tests should validate meaningful behavior: input selection and cache integrity,

@@ -18,7 +18,7 @@ python external/segacdrecomp/external/segagenesisrecomp/tools/build_title.py `
 
 Use the same command on Linux with native paths. An SGCD image can be used
 instead of CUE/BIN. The shared builder invokes the Sega CD input provider,
-generates and qualifies the guarded CPU catalogs, then builds the common app.
+generates the native CPU modules, then builds the common app.
 It reuses the retained build tree and compiler cache. HLE is the default;
 `--execution lle` and `--execution qa-stop` are deliberate named build choices.
 Every normal HLE build has counted main 68000, sub 68000 and Z80 fallback.
