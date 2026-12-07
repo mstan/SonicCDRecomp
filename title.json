@@ -1,7 +1,7 @@
 {
   "format": 1,
   "project": "SonicCDRecomp",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "input_preparer": "external/segacdrecomp/tools/segacd/title_inputs.py",
   "native_recipe": "tools/segacd/sonic_cd_us_recipe.json.gz",
   "native_seeds": "tools/segacd/sonic_cd_native_seeds.json",
