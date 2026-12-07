@@ -12,7 +12,7 @@ Package through the pinned Genesis engine:
 ```powershell
 python external/segacdrecomp/external/segagenesisrecomp/tools/package_title.py `
   --title title.json --build-dir 'G:\Builds\SonicCD\game' --platform windows `
-  --output 'G:\Releases\SonicCD-0.0.7-windows-x64.zip'
+  --output 'G:\Releases\SonicCD-0.0.8-windows-x64.zip'
 ```
 
 The shared packager checks source lineage, build quality, runtime closure,
@@ -23,6 +23,6 @@ package; staged DLL names alone are not a complete dependency inventory.
 
 Confirm the packaged program starts through its actual shared Play button and
 retain the per-CPU exit report. Validate archive contents and hashes. Create the
-draft with tag `v0.0.7` and its exact title commit; check tag, target, asset size
+draft with tag `v0.0.8` and its exact title commit; check tag, target, asset size
 and SHA-256 through the release API before publication. Keep one current asset
 per platform. A Windows-only candidate does not establish other-platform builds.
