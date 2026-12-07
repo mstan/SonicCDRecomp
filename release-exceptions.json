@@ -3,13 +3,13 @@
   "kind": "release-exceptions",
   "entries": [
     {
-      "file": "sonic-cd.brm",
+      "file": "seed/sonic-cd.brm",
       "length": 32,
       "sha256": "58e836f49f177cc3effc90a5dd50b67b98b8c78390dc15b7d059a9f7f3120a55",
       "reason": "Blank backup-RAM format signature (SEGA_CD_ROM / RAM_CARTRIDGE___) in the shipped blank save; a format marker, not an asset"
     },
     {
-      "file": "NotoSansSymbols2-Regular.ttf",
+      "file": "assets/fonts/NotoSansSymbols2-Regular.ttf",
       "length": 16,
       "sha256": "41eacd1cbad178487466dbe0610305d655043452b6a30d91757ccb30620560c3",
       "reason": "Low-entropy coincidence: font glyph bytes equal a repeating 30 00 33 03 pattern on the disc"
