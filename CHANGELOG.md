@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.7
+
+Windows x64 build-pipeline update; game behaviour is unchanged. Identical generated
+68000 operations are compiled once and shared by every catalog's own entry table,
+generated code is cut into units by size, the Z80 dispatcher is one small function
+per address, and generated catalogs are regenerated only when their generator or
+inputs change. The program is smaller; the counted interpreter fallback remains.
+
 ## 0.0.5 - 2026-11-01
 
 Windows x64 update pinned to the completed shared engine optimization campaign. Uses whole-program native optimization and a fresh game profile, with less repeated execution and memory work. Adds optional GPU internal resolution for hardware-rendered native scenes; existing custom and widescreen presentation remains available. Preserves native backup RAM, deterministic audio and current-build restore behavior. Automated matched gameplay, native output/audio/BRAM and full16x readback qualification passed before release; results are workload-specific, not a universal frame-rate claim. Earlier Linux builds remain available.

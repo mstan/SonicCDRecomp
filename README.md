@@ -28,7 +28,7 @@ You supply your original **Sonic CD US disc image and Sega CD BIOS**.
 Neither is included. See [supported inputs](docs/INPUTS.md) for the qualified
 revision identities.
 
-1. Extract `SonicCD-0.0.6-windows-x64.zip` into a writable folder.
+1. Extract `SonicCD-0.0.7-windows-x64.zip` into a writable folder.
 2. Run `SonicCD.exe`, select your BIOS and disc, then press **Play**.
 3. Press **Enter** at the original title/menu screens to start.
 

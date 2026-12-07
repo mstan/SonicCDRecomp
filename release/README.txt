@@ -1,4 +1,4 @@
-Sonic CD v0.0.6
+Sonic CD v0.0.7
 
 Extract the whole Windows ZIP and run SonicCD.exe. Select your original Sonic CD
 US disc (CUE/BIN or SGCD) and Sega CD BIOS, then press Play. Original media is
