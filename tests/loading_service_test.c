@@ -12,8 +12,8 @@ const uint8_t *segacd_image_resident_sector(const SegaCDImage *image,int32_t lba
 int segacd_coordinator_modules(SegaCDCoordinator *c,SegaCDCpu cpu,
                               const M68kStepModule *const *m,size_t count)
 { c->modules[cpu]=m;c->module_count[cpu]=count;return 1; }
-void segacd_boot_sub_at_007AFA(M68kStepContext *ctx) { (void)ctx;++fallback; }
-void segacd_boot_sub_at_007C24(M68kStepContext *ctx) { (void)ctx; }
+/* A declined service runs the original instruction on the counted floor. */
+void segacd_m68k_floor_operation(M68kStepContext *ctx) { (void)ctx;++fallback; }
 
 static void sector(unsigned lba)
 {

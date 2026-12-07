@@ -3,7 +3,7 @@
 These are historical v0.0.1 validation results. Current builds use the shared
 Main/Sub 68000 and Z80 native dispatch with counted canonical fallback on a
 miss. Stop-on-miss is the named qa-stop build, and LLE is a separate selection.
-The diagnostic floor probe supports catalog generation.
+The diagnostic floor probe supports native generation.
 
 | Coverage | Result |
 |---|---|
@@ -24,9 +24,10 @@ completion, result, save and next-scene transitions under test; those outcome
 flags aren't supplied by the test. This is representative coverage, not an
 exhaustive playthrough of every object interaction.
 
-The complete owned-input recipe generates 333 catalogs / 11,290 C/header files.
-All 2,019,176 required original M68K guards are preserved; two-stage native Z80
-generation retains all qualified historical code-region guards. Both input
+In v0.0.1 the complete owned-input recipe generated 333 per-instruction
+catalogs / 11,290 C/header files, since replaced by function-level modules.
+All 2,019,176 required original M68K guards were preserved; two-stage native Z80
+generation retained all qualified historical code-region guards. Both input
 identities and generated source hashes are checked before compilation.
 
 The accepted Windows executable has SHA-256
@@ -36,7 +37,7 @@ zero audio faults and nonzero stereo audio. Independent final visual retakes als
 have floors 0/0 and zero audio faults. Release manifests identify platform binaries.
 
 The complete content matrix above was recorded on Windows. Linux 0.0.1 rebuilds
-the identical owned-generated catalogs with GCC 13.3 on Ubuntu 24.04. Its packaged
+the identical owned-generated code with GCC 13.3 on Ubuntu 24.04. Its packaged
 runtime passed a source-qualified 2,791-frame Palmtree Panic movement, expanded
 scenery and stereo-audio check, with native floors 0/0, zero audio faults and no
 audio event underflow/overflow/backwards counters. The captured RGB frame matches

@@ -83,8 +83,12 @@ static void setup(int with_main)
     main_module=(M68kStepModule){"synthetic native Genesis consumer",0x100u,4u,0,main_entries,2};
     sub_entry=(M68kStepEntry){0x100u,{0x4E71u},1,4,loop_sub_instruction};
     sub_module=(M68kStepModule){"synthetic native Sub consumer",0x100u,2u,0,&sub_entry,1};
-    SegaCDNativeProgram program={with_main?main_modules:NULL,sub_modules,with_main?1u:0u,1,proof_control_step};
+    /* No generated modules: the synthetic consumers are instruction
+     * overlays; anything else runs on the counted floor. */
+    SegaCDNativeProgram program={NULL,NULL,0,0,proof_control_step};
     CHECK(segacd_machine_init(&machine,bios,sizeof bios,&program));
+    CHECK(segacd_coordinator_modules(&machine.coordinator,SEGACD_MAIN,with_main?main_modules:NULL,with_main?1u:0u));
+    CHECK(segacd_coordinator_modules(&machine.coordinator,SEGACD_SUB,sub_modules,1));
     put32(machine.devices.prg,0x7FF00u);put32(machine.devices.prg+4,0x100u);
     machine.devices.prg[0x100]=0x4E;machine.devices.prg[0x101]=0x71;
     machine.audio_write=audio_observer;machine.audio_user=&machine;
@@ -140,12 +144,12 @@ static void test_full_frame_video_irq_and_controls(void)
     CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
     CHECK(machine.frames==1 && machine.height==224 && machine.line>=262);
     CHECK(machine.vdp.vint_pending && machine.z80.irq_pending && machine.z80.state.halted);
-    CHECK(machine.coordinator.native_steps[SEGACD_MAIN]>10000);
+    CHECK(machine.coordinator.overlay_steps[SEGACD_MAIN]>10000);
     /* Both 68000 timelines reach the raster boundary; shared devices never
      * run ahead of the independent Z80 master that caps the coordinator. */
     CHECK(machine.coordinator.time[SEGACD_MAIN]>=machine.coordinator.device_time);
     CHECK(machine.coordinator.time[SEGACD_SUB]>=machine.coordinator.device_time);
-    CHECK(machine.coordinator.native_steps[SEGACD_SUB]>10000);
+    CHECK(machine.coordinator.overlay_steps[SEGACD_SUB]>10000);
     CHECK(machine.coordinator.device_time<=machine.z80.time);
     CHECK((machine.coordinator.cpu[SEGACD_MAIN].state.regs.D[0]&0x08u)==0);
     CHECK(machine.irq6==0); /* vector 30 was taken and acknowledged */
@@ -169,7 +173,8 @@ static void test_machine_reentry_from_audio_observer(void)
     setup(1);try_reentry=1;nested_result=M68K_STEP_OK;
     CHECK(segacd_machine_step(&machine)==M68K_STEP_OK);
     CHECK(nested_result==M68K_STEP_REENTERED);
-    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.instructions==1);
+    /* One coordinator step runs one slice of Main (at least one instruction). */
+    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.instructions>=1);
     CHECK(machine.result==M68K_STEP_OK && machine.z80.result==SEGACD_Z80_OK);
     segacd_machine_close(&machine);
 }
@@ -186,27 +191,29 @@ static void test_raster_deadline_counter_replacement(void)
     segacd_machine_close(&machine);
 }
 
-static void test_native_miss_is_terminal_without_floor(void)
+static void test_native_miss_runs_counted_floor(void)
 {
+    /* No module and no overlay owns Main's code: the counted floor runs it
+     * and the machine keeps going. A miss never stops the game. */
     setup(0);
-    CHECK(segacd_machine_step(&machine)==M68K_STEP_MISS);
+    CHECK(segacd_machine_step(&machine)==M68K_STEP_OK);
     uint64_t instructions=machine.coordinator.cpu[SEGACD_MAIN].state.instructions;
-    CHECK(segacd_machine_step(&machine)==M68K_STEP_MISS);
-    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.instructions==instructions);
-    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.regs.PC==0x100u);
+    CHECK(instructions>=1&&machine.coordinator.native[SEGACD_MAIN].stats.floor_instructions==instructions);
+    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
+    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.instructions>instructions);
     segacd_machine_close(&machine);
 }
 
 static void test_widescreen_original_frame_and_safe_teardown(void)
 {
     setup(1);
-    SegaCDNativeProgram program={main_modules,sub_modules,1,1,proof_control_step};
+    SegaCDNativeProgram program={NULL,NULL,0,0,proof_control_step};
     SegaCDWidescreen *wide=segacd_widescreen_create(&machine,&program);
     CHECK(wide&&segacd_widescreen_state(wide)==SEGACD_WIDESCREEN_NATIVE);
-    uint64_t main_steps=machine.coordinator.native_steps[0];
+    uint64_t main_steps=machine.coordinator.overlay_steps[0];
     CHECK(segacd_widescreen_prepare(wide,400));
     CHECK(segacd_widescreen_state(wide)==SEGACD_WIDESCREEN_ORIGINAL_SCENE);
-    CHECK(machine.coordinator.native_steps[0]==main_steps);
+    CHECK(machine.coordinator.overlay_steps[0]==main_steps);
     CHECK(machine.coordinator.main_remainder==0&&machine.frames==0);
     CHECK(machine.coordinator.modules[0]==main_modules);
     for(unsigned y=0;y<224;++y)for(unsigned x=0;x<320;++x)
@@ -234,8 +241,8 @@ static void test_widescreen_original_frame_and_safe_teardown(void)
     machine.coordinator.busy[0]=0;
     CHECK(segacd_widescreen_prepare(wide,400));
     CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
-    CHECK(machine.frames==1&&!machine.coordinator.floor_steps[0]&&
-          !machine.coordinator.floor_steps[1]);
+    CHECK(machine.frames==1&&!machine.coordinator.native[0].stats.floor_instructions&&
+          !machine.coordinator.native[1].stats.floor_instructions);
     CHECK(segacd_widescreen_destroy(wide));
     CHECK(segacd_machine_step(&machine)==M68K_STEP_OK);
     segacd_machine_close(&machine);
@@ -302,11 +309,11 @@ static void test_deferred_raster_contract(void)
         /* Mid-frame reads are sparse enough that old packets are overwritten
          * and narrowed, while still checking partially updated prior frames. */
         if(tick==137||tick==262u*3u+91u||tick==262u*4u-1u) {
-            GVDP before=machine.vdp;uint64_t steps=machine.coordinator.native_steps[0];
+            GVDP before=machine.vdp;uint64_t steps=machine.coordinator.overlay_steps[0];
             CHECK(segacd_machine_pixels(&machine)==&machine.pixels[0][0]);
             CHECK(!memcmp(eager_pixels,machine.pixels,sizeof eager_pixels));
             CHECK(!memcmp(&before,&machine.vdp,sizeof before));
-            CHECK(steps==machine.coordinator.native_steps[0]);
+            CHECK(steps==machine.coordinator.overlay_steps[0]);
         }
     }
     CHECK(segacd_machine_video_stats(&machine,&stats));
@@ -328,28 +335,24 @@ static void test_deferred_raster_contract(void)
     gvdp_set_ws_canvas(0);gvdp_set_bgdiag(0);gvdp_set_ws_bar_black(0);
 }
 
-static void test_immutable_bios_lease(void)
+static void test_overlay_guard_falls_back_to_floor(void)
 {
-    setup(1);CHECK(!machine.immutable_bios_qualified&&!machine.coordinator.catalog_lookup[0].code_epoch);
-    CHECK(segacd_machine_immutable_bios(&machine,1));
+    /* An overlay replaces its instruction only while the live words match.
+     * Changed bytes run on the counted floor; restored bytes use it again. */
+    setup(1);
     CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
-    CHECK(!machine.coordinator.catalog_lookup[0].code_epoch&&machine.coordinator.catalog_lookup[0].code_reuses>0);
-    /* Raw replacement/import between frames always gets a fresh first guard.
-     * An early native MISS must also release the lease. */
-    machine.devices.bios[0x103]^=1;
-    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_MISS);
-    CHECK(!machine.coordinator.catalog_lookup[0].code_epoch);
-    machine.devices.bios[0x103]^=1;machine.result=M68K_STEP_OK;
-    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK&&!machine.coordinator.catalog_lookup[0].code_epoch);
-    /* Function and user rebinding revoke owner qualification independently. */
-    machine.audio_user=NULL;
-    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK&&!machine.immutable_bios_qualified);
-    machine.audio_user=&machine;CHECK(segacd_machine_immutable_bios(&machine,1));
-    machine.coordinator.io.pcm_user=&machine;
-    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK&&!machine.immutable_bios_qualified);
-    CHECK(segacd_machine_immutable_bios(&machine,0));
-    machine.devices.bios[0x103]^=1;
-    CHECK(segacd_machine_step(&machine)==M68K_STEP_MISS);
+    uint64_t overlays=machine.coordinator.overlay_steps[SEGACD_MAIN];
+    CHECK(overlays>0&&!machine.coordinator.native[SEGACD_MAIN].stats.floor_instructions);
+    machine.devices.bios[0x102]=0x60;machine.devices.bios[0x103]=0xFE; /* bra.s self */
+    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
+    CHECK(machine.coordinator.native[SEGACD_MAIN].stats.floor_instructions>0);
+    uint64_t floor=machine.coordinator.native[SEGACD_MAIN].stats.floor_instructions;
+    CHECK(machine.coordinator.cpu[SEGACD_MAIN].state.regs.PC==0x102u);
+    machine.devices.bios[0x102]=0x4E;machine.devices.bios[0x103]=0x71;
+    overlays=machine.coordinator.overlay_steps[SEGACD_MAIN];
+    CHECK(segacd_machine_run_frame(&machine)==M68K_STEP_OK);
+    CHECK(machine.coordinator.overlay_steps[SEGACD_MAIN]>overlays);
+    CHECK(machine.coordinator.native[SEGACD_MAIN].stats.floor_instructions==floor);
     segacd_machine_close(&machine);
 }
 int main(void)
@@ -358,10 +361,10 @@ int main(void)
     test_continuous_busreq_and_reset_boundaries();
     test_machine_reentry_from_audio_observer();
     test_raster_deadline_counter_replacement();
-    test_native_miss_is_terminal_without_floor();
+    test_native_miss_runs_counted_floor();
     test_widescreen_original_frame_and_safe_teardown();
     test_deferred_raster_contract();
-    test_immutable_bios_lease();
-    puts("native machine: frame/raster IRQ, controller bus, Z80 clock ceiling, reentry and strict missing-code stop pass");
+    test_overlay_guard_falls_back_to_floor();
+    puts("native machine: frame/raster IRQ, controller bus, Z80 clock ceiling, reentry, counted floor and overlay guards pass");
     return 0;
 }

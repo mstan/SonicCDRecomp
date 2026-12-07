@@ -25,7 +25,7 @@ const SegaCDAppTitle segacd_app_title={
     "Sonic CD","v0.0.6","sonic-cd.brm","sonic-cd-settings.ini","boxart.jpg",
     SEGACD_SONIC_CD_MAX_VIEW_WIDTH,1,
     segacd_app_program,segacd_app_bind_original,accept_bios,accept_disc,
-    segacd_standalone_services_install,segacd_app_qualify_regions,
+    segacd_standalone_services_install,
     view_create,view_prepare,view_frame,view_stats,view_destroy,
     segacd_standalone_services_stats
 };

@@ -5,6 +5,7 @@
  * music and FMV code still run. This is a synchronous file service, not a CD
  * timing override. The normal guarded native operation remains the fallback.
  */
+#include "m68k_floor.h"
 #include "standalone_services.h"
 #include "sector.h"
 #include <stdio.h>
@@ -13,8 +14,6 @@
 
 enum { FILE_VARS=0x8c00, READ_SECTORS=0x7afa, READ_SUCCESS=0x7c24,
        CODE_START=0x7800, CODE_BYTES=0x1400, MAX_MODULES=512 };
-extern void segacd_boot_sub_at_007AFA(M68kStepContext *);
-extern void segacd_boot_sub_at_007C24(M68kStepContext *);
 
 /* The shared machine ABI already permits one active machine per process.
  * These are immutable host assets/dispatch tables, outside serialized state. */
@@ -134,12 +133,12 @@ static void read_sectors(M68kStepContext *ctx)
     trace_begin(&owner->devices);
     ++stats.requested;
     if(resident_read(ctx))++stats.completed;
-    else {++stats.declined;segacd_boot_sub_at_007AFA(ctx);}
+    else {++stats.declined;segacd_m68k_floor_operation(ctx);}
 }
 static void read_success(M68kStepContext *ctx)
 {
     trace_success(&owner->devices);
-    segacd_boot_sub_at_007C24(ctx);
+    segacd_m68k_floor_operation(ctx);
 }
 
 void segacd_standalone_services_install(SegaCDMachine *machine,const SegaCDImage *image)

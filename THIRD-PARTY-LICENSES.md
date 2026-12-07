@@ -25,5 +25,5 @@ AppImage tooling/runtime source and pinned identities are documented in
 `tools/build-appimage.sh` and the release build metadata.
 
 The runtime game package includes no independent emulator reference/oracle.
-No original BIOS, disc image or extracted game-code catalog is redistributed.
+No original BIOS, disc image or generated game code is redistributed.
 Screenshots illustrate the original game, whose rights remain with SEGA.

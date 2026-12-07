@@ -22,7 +22,9 @@ typedef struct {
 struct SegaCDWidescreen {
     SegaCDMachine *machine;
     const SegaCDNativeProgram *program;
+    /* [0] the view overlay, then the Main overlays present when attached. */
     const M68kStepModule **modules;
+    size_t base_count, capacity;
     SegaCDView view;
     SegaCDWorldMap world;
     uint8_t ram[0x10000], word[0x40000];
@@ -105,7 +107,7 @@ static int detach(SegaCDWidescreen *w)
 {
     if (!w->installed) return 1;
     if (!segacd_coordinator_modules(&w->machine->coordinator,SEGACD_MAIN,
-                        w->program->main_modules,w->program->main_count)) return 0;
+                        w->base_count?w->modules+1:NULL,w->base_count)) return 0;
     if (!segacd_view_mark_installed(&w->view,0)) return 0;
     w->installed=0;w->configured_width=0;
     return 1;
@@ -182,17 +184,14 @@ static void raster(void *user, const SegaCDMachine *machine, unsigned line)
 SegaCDWidescreen *segacd_widescreen_create(SegaCDMachine *machine,
                                           const SegaCDNativeProgram *program)
 {
-    if (!machine || !program || !program->main_modules ||
-        program->main_count > SIZE_MAX/sizeof(M68kStepModule *)-1) return NULL;
+    if (!machine || !program) return NULL;
     SegaCDWidescreen *w=(SegaCDWidescreen *)calloc(1,sizeof *w);
     if (!w) return NULL;
     w->machine=machine;w->program=program;w->width=320;w->active_scene=-1;
     segacd_view_init(&w->view);
-    w->modules=(const M68kStepModule **)malloc((program->main_count+1)*sizeof *w->modules);
-    if (!w->modules || !segacd_machine_video_observer(machine,raster,w)) {
-        free(w->modules);free(w);return NULL;
+    if (!segacd_machine_video_observer(machine,raster,w)) {
+        free(w);return NULL;
     }
-    memcpy(w->modules+1,program->main_modules,program->main_count*sizeof *w->modules);
     return w;
 }
 
@@ -202,7 +201,7 @@ int segacd_widescreen_destroy(SegaCDWidescreen *w)
     if (!detach(w)) return 0;
     if (!segacd_machine_video_observer(w->machine,NULL,NULL)) return 0;
     for (unsigned i=0;i<SCENE_BUFFERS;++i) free(w->scenes[i].pieces);
-    free(w->modules);free(w->pixels);free(w->sprite_line);free(w);
+    free((void *)w->modules);free(w->pixels);free(w->sprite_line);free(w);
     return 1;
 }
 
@@ -259,12 +258,22 @@ int segacd_widescreen_prepare(SegaCDWidescreen *w, unsigned width)
         printf("Sonic CD view refresh requested frame=%llu margin=%u->%u\n",
                (unsigned long long)w->machine->frames,old_margin,w->view.chunk_margin);
     }
+    /* The view overlay goes in front of whatever Main overlays are present;
+     * native modules are not overlays and stay admitted underneath. */
+    const SegaCDCoordinator *c=&w->machine->coordinator;
+    size_t base=c->module_count[SEGACD_MAIN];
+    if (base+1>w->capacity) {
+        const M68kStepModule **grown=(const M68kStepModule **)realloc((void *)w->modules,(base+1)*sizeof *grown);
+        if (!grown) return 0;
+        w->modules=grown;w->capacity=base+1;
+    }
+    if (base) memmove((void *)(w->modules+1),c->modules[SEGACD_MAIN],base*sizeof *w->modules);
+    w->base_count=base;
     w->modules[0]=segacd_view_module(&w->view);
-    if (!segacd_coordinator_modules(&w->machine->coordinator,SEGACD_MAIN,w->modules,
-                                    w->program->main_count+1)) return 0;
+    if (!segacd_coordinator_modules(&w->machine->coordinator,SEGACD_MAIN,w->modules,base+1)) return 0;
     if (!segacd_view_mark_installed(&w->view,1)) {
         (void)segacd_coordinator_modules(&w->machine->coordinator,SEGACD_MAIN,
-                             w->program->main_modules,w->program->main_count);
+                             base?w->modules+1:NULL,base);
         return 0;
     }
     memcpy(w->configured_code,w->machine->devices.word,sizeof w->configured_code);
