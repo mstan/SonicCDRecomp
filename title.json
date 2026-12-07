@@ -26,6 +26,7 @@
   "programs": [
     {
       "target": "SonicCD",
+      "name": "Sonic CD",
       "prefix": "sonic_cd",
       "game": "game",
       "rom": "sonic-cd.sgcd",
