@@ -25,6 +25,90 @@ static int lift(int wrapped, int target, int period)
     return wrapped + rounds * period;
 }
 
+typedef struct {
+    const SegaCDWorldMap *world;
+    const GVDP *vdp;
+} NativeMargins;
+
+static bool native_margin_tile(void *user, unsigned plane, int screen_x,
+                                int screen_y, int plane_x, int plane_y,
+                                uint16_t *tile)
+{
+    const NativeMargins *m = (const NativeMargins *)user;
+    const GVDP *v = m->vdp;
+    if (!m->world) {
+        /* WARP__.MMD uploads 40 columns into a 64-column plane. Continue
+         * that authored background across the margins, keeping its live
+         * vertical scroll, palette animation and central Sonic sprites. */
+        if (plane != SEGACD_WORLD_BACKGROUND) return false;
+        int x = plane_x % 320;
+        if (x < 0) x += 320;
+        unsigned base = (v->reg[4] & 7u) << 13;
+        *tile = vword(v, base + (((unsigned)plane_y & 255u) / 8u * 64u +
+                                  (unsigned)x / 8u) * 2u);
+        return true;
+    }
+    int wpx = plane_tiles(v->reg[16] & 3u) * 8;
+    int hpx = plane_tiles((v->reg[16] >> 4) & 3u) * 8;
+    int x, y;
+    if (plane == SEGACD_WORLD_FOREGROUND) {
+        int camera_x = be16(m->world->main_ram + 0x1926);
+        int camera_y = be16(m->world->main_ram + 0x192a);
+        x = lift(plane_x & (wpx - 1), camera_x + screen_x, wpx);
+        y = lift(plane_y & (hpx - 1), camera_y + screen_y, hpx);
+        if (x < 0 || x >= (int)m->world->plane_width[0] * 256) return false;
+    } else {
+        SegaCDWorldBackgroundBand band;
+        if (segacd_world_background_band_at(m->world, screen_y, &band) !=
+            SEGACD_WORLD_OK) return false;
+        x = plane_x & (wpx - 1);
+        if (!band.static_x) x = lift(x, band.camera_x + screen_x, wpx);
+        y = lift(plane_y & (hpx - 1), band.camera_y + screen_y, hpx);
+    }
+    SegaCDWorldResult result = segacd_world_pattern_at_native(m->world,
+                                     (SegaCDWorldPlane)plane, x, y, tile);
+    if (result == SEGACD_WORLD_EMPTY) *tile = 0;
+    return result == SEGACD_WORLD_OK || result == SEGACD_WORLD_EMPTY;
+}
+
+int segacd_render_native_scanline(const SegaCDWorldMap *world, GVDP *v,
+                                  unsigned line, unsigned width,
+                                  unsigned left_margin, uint32_t *argb)
+{
+    if (!v || !argb || line >= 224 || width < 320 ||
+        width > SEGACD_SONIC_CD_MAX_VIEW_WIDTH || left_margin > width - 320)
+        return 0;
+    NativeMargins margins = {world, v};
+    GVDPExpandedView view = {native_margin_tile, &margins, NULL, NULL, 0};
+    uint32_t palette[GVDP_OUTPUT_PALETTE_SIZE];
+    for (unsigned i = 0; i < GVDP_OUTPUT_PALETTE_SIZE; ++i)
+        palette[i] = i < GVDP_TOTAL_PALETTE ?
+            genesis_dac_cram_to_argb(v->cram[i % 64u], (int)(i / 64u)) : 0xff000000u;
+    for (unsigned out = 0; out < width;) {
+        GVDPRasterRow row;
+        uint8_t indices[GVDP_MAX_WIDTH];
+        unsigned count = width - out;
+        if (count > GVDP_MAX_WIDTH) count = GVDP_MAX_WIDTH;
+        if (!gvdp_capture_scanline_slice(v, (int)line, &row,
+                (int)out - (int)left_margin, count, &view)) return 0;
+        unsigned background_margin = (width - 320u) / 2u;
+        if (world && left_margin != background_margin) {
+            /* The foreground opens away from the stage edge. Background
+             * scenery keeps its own centered projection even on these warm
+             * native-SAT frames. Compose the engine's owned plane-B layer
+             * from that origin; neither capture changes guest flags. */
+            GVDPRasterRow background;
+            if (!gvdp_capture_scanline_slice(v, (int)line, &background,
+                    (int)out - (int)background_margin, count, &view)) return 0;
+            memcpy(row.plane_b, background.plane_b, count);
+        }
+        if (gvdp_compose_captured(&row, indices) != (int)count) return 0;
+        for (unsigned i = 0; i < count; ++i) argb[out + i] = palette[indices[i]];
+        out += count;
+    }
+    return 1;
+}
+
 /* Span boundaries include every tile/layout/wrap boundary. Rebuild from the
  * current published world and live raster VRAM; no persistent art cache. */
 static void world_row(GenesisTileRow *row,const SegaCDWorldMap *world,const GVDP *v,
@@ -62,7 +146,8 @@ static void sprites(const SegaCDRender *r, const GVDP *v, unsigned line,
         int h = ((p->size & 3) + 1) * 8;
         int sy = (int)line - p->y;
         if (sy < 0 || sy >= h) continue;
-        int left = p->x + (p->world_relative ? left_margin :
+        int left = p->x + (p->world_relative ?
+                          (p->camera_mode == 1 ? left_margin : margin) :
                           p->hud_slot ? 0 : margin);
         int first = left < 0 ? -left : 0;
         int end = (int)r->width - left;
@@ -117,6 +202,7 @@ int segacd_render_scanline(const SegaCDRender *r, const GVDP *v,
     int world_y_b = lift(vyb & (hpx - 1), band.camera_y + (int)line, hpx);
     unsigned backdrop = v->reg[7] & 63u;
     int left_margin = (int)segacd_view_left_margin(r->width,(unsigned)camera_x);
+    int background_margin = ((int)r->width - 320) / 2;
     int shadow_mode = (v->reg[12] & 8) != 0;
     int valid=1;
     GenesisTileRow foreground={0},background={0};
@@ -132,8 +218,12 @@ int segacd_render_scanline(const SegaCDRender *r, const GVDP *v,
             world_row(&foreground,r->world,v,SEGACD_WORLD_FOREGROUND,xa,world_y_a,&valid);
         }
         if(!background.remaining) {
-            int xb=(x-hsb)&(wpx-1);
-            if(!band.static_x)xb=lift(xb,band.camera_x+x,wpx);
+            /* Moving from the edge anchor to a centered foreground view
+             * must not drag a static background to the right. Its own live
+             * scroll remains relative to the same origin from frame one. */
+            int background_x=(int)out-background_margin;
+            int xb=(background_x-hsb)&(wpx-1);
+            if(!band.static_x)xb=lift(xb,band.camera_x+background_x,wpx);
             world_row(&background,r->world,v,SEGACD_WORLD_BACKGROUND,xb,world_y_b,&valid);
         }
         uint8_t a=packed_row_pixel(&foreground),b=packed_row_pixel(&background);

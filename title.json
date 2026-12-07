@@ -52,8 +52,8 @@
           "destination": "licenses/sonic-cd-artwork.txt"
         },
         {
-          "source": "external/segacdrecomp/external/segagenesisrecomp/tools/segacd/disc_image.py",
-          "destination": "tools/segacd/disc_image.py"
+          "source": "external/segacdrecomp/runner/cd/ARES-LICENSE.txt",
+          "destination": "licenses/ares.txt"
         },
         {
           "source": "@build@/segacd-empty-backup.brm",

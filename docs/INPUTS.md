@@ -19,11 +19,8 @@ The converter accepts quoted `BINARY` track sources with `MODE1/2352` and
 Conversion preserves the disc layout and audio tracks; an ISO-only data dump
 does not replace the supported mixed-mode disc.
 
-The included `tools/segacd/disc_image.py` can also be used directly:
-
-```sh
-python3 tools/segacd/disc_image.py "Sonic CD.cue" "Sonic CD.sgcd"
-```
+The release's bundled `DiscImageConverter` performs this conversion when you
+pick the CUE; Python is not required.
 
 The launcher caches a converted image under `userdata/disc`, keyed by the CUE
 and all referenced track content hashes. Changing tracks invalidates the cache.
