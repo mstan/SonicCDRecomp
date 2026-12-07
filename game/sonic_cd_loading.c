@@ -4,6 +4,11 @@
  * ISO directory parser, file queue, callers, decompression, Word RAM handoff,
  * music and FMV code still run. This is a synchronous file service, not a CD
  * timing override. The normal guarded native operation remains the fallback.
+ *
+ * A read issued while the drive is on, or headed for, a CD-DA track runs the
+ * original routine: on the original the drive leaves the music for the data
+ * track and the music stops. The game relies on that; at a time warp it only
+ * fades the music out, then restores the fader for the past's PCM music.
  */
 #include "m68k_floor.h"
 #include "standalone_services.h"
@@ -99,7 +104,8 @@ static int resident_read(M68kStepContext *ctx)
        ctx->state.regs.A[5]!=FILE_VARS || (mode!=1 && mode!=2) || v[0x28]!=3 ||
        !count || count>256u || lba>449849u-count ||
        sp>SEGACD_PRG_BYTES-4u || (sp&1u) ||
-       FILE_VARS<(unsigned)cd->write_protect*512u || !original_code(cd))return 0;
+       FILE_VARS<(unsigned)cd->write_protect*512u || !original_code(cd) ||
+       segacd_cdd_audio_engaged(&cd->drive))return 0;
     uint32_t ret=get32(cd->prg+sp);
     if(ret<CODE_START || ret>=READ_SECTORS || (ret&1u))return 0;
     uint32_t bytes=count*2048u;
