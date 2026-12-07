@@ -84,5 +84,18 @@ int main(void)
     c=prepare(2,0x80000,1);put32(machine.devices.prg+FILE_VARS+4,32);miss_unchanged(c);
     c=prepare(2,0x80000,1);machine.devices.prg[CODE_START+3000]^=1;miss_unchanged(c);
     c=prepare(2,0x80000,1);machine.devices.write_protect=255;miss_unchanged(c);
+    /* CD-DA in use: the original read must move the drive off the music. */
+    static const unsigned audio_states[]={1,2,4,10}; /* play, seek, pause, track skip */
+    for(unsigned s=0;s<sizeof audio_states/sizeof *audio_states;++s) {
+        c=prepare(2,0x80000,1);
+        SegaCDDrive *d=&machine.devices.drive;
+        d->toc.count=2;d->toc.leadout=9000;
+        d->toc.track[0].index00=-150;d->toc.track[0].data=1;
+        d->toc.track[1].index00=3000;d->toc.track[1].start=3000;d->toc.track[1].data=0;
+        d->status=(uint8_t)audio_states[s];d->lba=d->seek_target=d->track_skip_target_lba=4000;
+        miss_unchanged(c);
+        d->lba=d->seek_target=d->track_skip_target_lba=100; /* on the data track */
+        CHECK(resident_read(c));
+    }
     puts("Resident loading service preflight, writes and original fallback passed");return 0;
 }
