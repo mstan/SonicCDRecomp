@@ -121,6 +121,9 @@ static int resident_read(M68kStepContext *ctx)
     put32(v+0x10,address+bytes);memcpy(v+0x14,last+12,4);
     put16(v+0x22,6);put16(v+0x24,30);put16(v+0x26,(uint16_t)count);
     v[0x29]=(uint8_t)bcd((lba+count)%75u);
+    /* Guest stores: loaded code and the file variables must prove again. */
+    segacd_stored(out,bytes);
+    segacd_stored(v,0x2au);
     ctx->state.regs.A[7]=sp+4u;
     /* Execute the original success/CDC selection/return instructions next.
      * Callers reset the operation and perform their own normal handshakes. */
