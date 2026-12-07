@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "kind": "release-exceptions",
+  "entries": [
+    {
+      "file": "sonic-cd.brm",
+      "length": 32,
+      "sha256": "58e836f49f177cc3effc90a5dd50b67b98b8c78390dc15b7d059a9f7f3120a55",
+      "reason": "Blank backup-RAM format signature (SEGA_CD_ROM / RAM_CARTRIDGE___) in the shipped blank save; a format marker, not an asset"
+    },
+    {
+      "file": "NotoSansSymbols2-Regular.ttf",
+      "length": 16,
+      "sha256": "41eacd1cbad178487466dbe0610305d655043452b6a30d91757ccb30620560c3",
+      "reason": "Low-entropy coincidence: font glyph bytes equal a repeating 30 00 33 03 pattern on the disc"
+    },
+    {
+      "file": "SonicCD.exe",
+      "length": 16,
+      "sha256": "437943d770d8ec7ab0c7f5969b5f6db2b8b93e94a456b4d1fc1e197852aa7f58",
+      "reason": "Compare signature delete_object_anchor (game/sonic_cd_culls.c) plus 2 padding bytes; code maps cover 14 of 16 bytes"
+    },
+    {
+      "file": "SonicCD.exe",
+      "length": 16,
+      "sha256": "6423c35fb856b32b560af68bb9df1ff5b68ca45c6802f8510950351291aaf0b6",
+      "reason": "Compare signature unqualified_r43c_table_prefix (game/sonic_cd_culls.c), a table prefix the runtime compares"
+    },
+    {
+      "file": "SonicCD.exe",
+      "length": 17,
+      "sha256": "a14fd150b5a0b4256146540ceeeb592f7cbfdef6ed794cb8210c518f95960f03",
+      "reason": "Compare signature dispatch (game/sonic_cd_view.c) plus 3 bytes of the preceding table; code maps cover 14 of 17 bytes"
+    }
+  ]
+}
