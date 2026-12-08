@@ -1,7 +1,7 @@
 {
   "format": 1,
   "project": "SonicCDRecomp",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "input_preparer": "external/segacdrecomp/tools/segacd/title_inputs.py",
   "native_recipe": "tools/segacd/sonic_cd_us_recipe.json.gz",
   "native_seeds": "tools/segacd/sonic_cd_native_seeds.json",
@@ -16,6 +16,7 @@
       {
         "name": "DiscImageConverter",
         "entrypoint": "@engine@/tools/segacd/disc_image.py",
+        "self_check": ["--help"],
         "programs": ["SonicCD"]
       }
     ]
