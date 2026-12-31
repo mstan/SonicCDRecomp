@@ -19,7 +19,9 @@ saved audio, bindings and presentation choices are preserved.
 
 Keyboard defaults are arrows, Z/X/C and Enter; the launcher's controller editor
 changes the bindings used by the game. Controller defaults are D-pad/left stick,
-X/A/B and Start. P pauses emulation. Background automated runs can use the
+X/A/B and Start. Player 2 is listed in the launcher and stays off until you
+assign it a keyboard or a second pad. Player 2 keyboard defaults are I/K/J/L,
+N/M/, and Right Shift. P pauses emulation. Background automated runs can use the
 existing explicit input/save/settings arguments while retaining real Play:
 
 ```sh
