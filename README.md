@@ -3,7 +3,7 @@
 Play the original **Sonic CD** on Windows and Linux, with native recompilation,
 recomp-ui settings, adaptive widescreen and faster resident file loading.
 
-[Download 0.0.5](https://github.com/mstan/SonicCDRecomp/releases/tag/v0.0.5) ·
+[Download 0.0.10](https://github.com/mstan/SonicCDRecomp/releases/tag/v0.0.10) ·
 [Getting started](#getting-started) · [Build from source](docs/BUILDING.md) ·
 [Report a bug](https://github.com/mstan/SonicCDRecomp/issues/new/choose)
 
@@ -28,7 +28,7 @@ You supply your original **Sonic CD US disc image and Sega CD BIOS**.
 Neither is included. See [supported inputs](docs/INPUTS.md) for the qualified
 revision identities.
 
-1. Extract `SonicCD-0.0.9-windows-x64.zip` into a writable folder.
+1. Extract `SonicCD-0.0.10-windows-x64.zip` into a writable folder.
 2. Run `SonicCD.exe`, select your BIOS and disc, then press **Play**.
 3. Press **Enter** at the original title/menu screens to start.
 
@@ -55,6 +55,11 @@ and command-line input paths.
 | Start | Enter | Start |
 | Settings | F1 / Esc | Back |
 | Pause emulation | P | Settings menu |
+
+Player 2 is available in the launcher and stays off until you assign it a
+keyboard or a second pad. Keyboard defaults are I/K/J/L, N/M/, for A/B/C, and
+Right Shift for Start. Retail play is one player; port 2 is used by the title
+screen cloud code and by Start on pad 2 during a stage demo.
 
 ## What's included
 
